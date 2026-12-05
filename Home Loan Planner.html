@@ -1,0 +1,1189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Milind's Home Loan EMI & Amortization Visualizer</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            900: '#312e81',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom sleek range slider styling */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            cursor: pointer;
+        }
+
+        input[type="range"]::-webkit-slider-runnable-track {
+            height: 8px;
+            border-radius: 999px;
+            background: #e2e8f0;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            margin-top: -6px;
+            background-color: #4f46e5;
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            border: 3px solid #ffffff;
+            box-shadow: 0 2px 6px rgba(79, 70, 229, 0.45);
+            transition: transform 0.15s ease, background-color 0.15s ease;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.12);
+            background-color: #4338ca;
+        }
+
+        input[type="range"]:focus {
+            outline: none;
+        }
+
+        /* Remove number input arrows for cleaner look */
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
+
+        /* Custom subtle scrollbar for table */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 8px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 8px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased selection:bg-indigo-100 selection:text-indigo-900">
+
+    <!-- Top Navigation / Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white font-bold shadow-sm">
+                    ₹
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight leading-none">Home Loan Planner</h1>
+                    <p class="text-xs text-slate-500 mt-0.5">Interactive EMI & Tenure Decision Visualizer</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button id="resetBtn" type="button" class="text-xs sm:text-sm font-medium text-slate-600 hover:text-indigo-600 bg-slate-100 hover:bg-indigo-50 px-3 py-2 rounded-xl transition-colors flex items-center gap-1.5">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                    <span>Reset (₹65L @ 7.6%)</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+
+        <!-- KPI Summary Cards -->
+        <section aria-label="Loan Summary" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <!-- Monthly EMI Card (Primary Highlight) -->
+            <div class="bg-gradient-to-br from-indigo-600 via-indigo-600 to-violet-700 rounded-2xl p-5 text-white shadow-lg shadow-indigo-200 relative overflow-hidden">
+                <div class="absolute -right-6 -top-6 w-24 h-24 rounded-full bg-white/10 blur-xl"></div>
+                <div class="flex items-center justify-between">
+                    <span class="text-indigo-100 text-xs font-semibold uppercase tracking-wider">Monthly EMI</span>
+                    <span class="bg-white/20 text-white text-[11px] font-medium px-2 py-0.5 rounded-full" id="kpiTenureBadge">20 Yrs</span>
+                </div>
+                <div class="mt-2 flex items-baseline gap-1">
+                    <span id="kpiEmi" class="text-2xl sm:text-3xl font-extrabold tracking-tight">₹52,756</span>
+                </div>
+                <p id="kpiEmiWords" class="text-indigo-100 text-xs mt-1.5 font-medium">≈ ₹0.53 Lakhs / month</p>
+            </div>
+
+            <!-- Principal Amount Card -->
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+                <div class="flex items-center justify-between">
+                    <span class="text-slate-500 text-xs font-semibold uppercase tracking-wider">Principal Amount</span>
+                    <span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span>
+                </div>
+                <div class="mt-2">
+                    <span id="kpiPrincipal" class="text-xl sm:text-2xl font-bold text-slate-900">₹65,00,000</span>
+                </div>
+                <p id="kpiPrincipalWords" class="text-slate-500 text-xs mt-1.5 font-medium">65.00 Lakhs (48.9% of total)</p>
+            </div>
+
+            <!-- Total Interest Payable Card -->
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+                <div class="flex items-center justify-between">
+                    <span class="text-slate-500 text-xs font-semibold uppercase tracking-wider">Total Interest</span>
+                    <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                </div>
+                <div class="mt-2">
+                    <span id="kpiInterest" class="text-xl sm:text-2xl font-bold text-amber-600">₹61,61,394</span>
+                </div>
+                <p id="kpiInterestWords" class="text-slate-500 text-xs mt-1.5 font-medium">61.61 Lakhs (51.1% of total)</p>
+            </div>
+
+            <!-- Total Payment Card -->
+            <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+                <div class="flex items-center justify-between">
+                    <span class="text-slate-500 text-xs font-semibold uppercase tracking-wider">Total Payable</span>
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                </div>
+                <div class="mt-2">
+                    <span id="kpiTotal" class="text-xl sm:text-2xl font-bold text-slate-900">₹1,26,61,394</span>
+                </div>
+                <p id="kpiTotalWords" class="text-slate-500 text-xs mt-1.5 font-medium">1.27 Crores (Principal + Interest)</p>
+            </div>
+        </section>
+
+        <!-- Main Controls + Charts Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            
+            <!-- Left Column: Interactive Sliders & Inputs (5 cols on lg) -->
+            <div class="lg:col-span-5 space-y-6">
+                <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-sm space-y-6">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+                        <h2 class="text-base font-bold text-slate-900">Loan Parameters</h2>
+                        <span class="text-xs text-slate-400">Adjust sliders or type values</span>
+                    </div>
+
+                    <!-- 1. Loan Amount -->
+                    <div class="space-y-2.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <label for="amountInput" class="text-sm font-semibold text-slate-700">Home Loan Amount</label>
+                            <div class="flex items-center bg-indigo-50/70 border border-indigo-200 rounded-xl px-3 py-1.5 focus-within:ring-2 focus-within:ring-indigo-500 focus-within:bg-white transition-all">
+                                <span class="text-indigo-600 font-bold text-sm mr-1">₹</span>
+                                <input type="number" id="amountInput" value="6500000" min="500000" max="50000000" step="100000" class="w-28 sm:w-32 text-right font-bold text-indigo-950 bg-transparent text-sm focus:outline-none">
+                            </div>
+                        </div>
+                        <div class="flex justify-between items-center text-xs">
+                            <span id="amountInWords" class="font-semibold text-indigo-600">₹ 65.00 Lakhs</span>
+                            <span class="text-slate-400">Step: ₹1 Lakh</span>
+                        </div>
+                        <input type="range" id="amountSlider" min="500000" max="50000000" step="100000" value="6500000" class="w-full">
+                        <div class="flex justify-between text-[11px] text-slate-400 font-medium">
+                            <span>₹5L</span>
+                            <span>₹1Cr</span>
+                            <span>₹2.5Cr</span>
+                            <span>₹5Cr</span>
+                        </div>
+                    </div>
+
+                    <!-- 2. Interest Rate -->
+                    <div class="space-y-2.5 pt-2 border-t border-slate-100">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <label for="rateInput" class="text-sm font-semibold text-slate-700">Interest Rate (p.a.)</label>
+                            <div class="flex items-center bg-indigo-50/70 border border-indigo-200 rounded-xl px-3 py-1.5 focus-within:ring-2 focus-within:ring-indigo-500 focus-within:bg-white transition-all">
+                                <input type="number" id="rateInput" value="7.6" min="5.0" max="15.0" step="0.05" class="w-16 text-right font-bold text-indigo-950 bg-transparent text-sm focus:outline-none">
+                                <span class="text-indigo-600 font-bold text-sm ml-1">%</span>
+                            </div>
+                        </div>
+                        <input type="range" id="rateSlider" min="5.0" max="15.0" step="0.05" value="7.6" class="w-full">
+                        <div class="flex justify-between text-[11px] text-slate-400 font-medium">
+                            <span>5.0%</span>
+                            <span>7.5%</span>
+                            <span>10.0%</span>
+                            <span>12.5%</span>
+                            <span>15.0%</span>
+                        </div>
+                    </div>
+
+                    <!-- 3. Loan Tenure -->
+                    <div class="space-y-2.5 pt-2 border-t border-slate-100">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <label for="tenureInput" class="text-sm font-semibold text-slate-700">Loan Tenure (Term)</label>
+                            <div class="flex items-center bg-indigo-50/70 border border-indigo-200 rounded-xl px-3 py-1.5 focus-within:ring-2 focus-within:ring-indigo-500 focus-within:bg-white transition-all">
+                                <input type="number" id="tenureInput" value="20" min="1" max="30" step="1" class="w-14 text-right font-bold text-indigo-950 bg-transparent text-sm focus:outline-none">
+                                <span class="text-indigo-600 font-bold text-sm ml-1">Yrs</span>
+                            </div>
+                        </div>
+                        <div class="flex justify-between items-center text-xs">
+                            <span id="tenureMonthsLabel" class="font-medium text-slate-500">240 Monthly Installments</span>
+                            <div class="flex gap-1">
+                                <button type="button" data-tenure="10" class="quick-tenure px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 hover:bg-indigo-100 text-slate-600 hover:text-indigo-700 transition">10Y</button>
+                                <button type="button" data-tenure="15" class="quick-tenure px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 hover:bg-indigo-100 text-slate-600 hover:text-indigo-700 transition">15Y</button>
+                                <button type="button" data-tenure="20" class="quick-tenure px-2 py-0.5 rounded-md text-[11px] font-semibold bg-indigo-600 text-white transition">20Y</button>
+                                <button type="button" data-tenure="25" class="quick-tenure px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 hover:bg-indigo-100 text-slate-600 hover:text-indigo-700 transition">25Y</button>
+                                <button type="button" data-tenure="30" class="quick-tenure px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 hover:bg-indigo-100 text-slate-600 hover:text-indigo-700 transition">30Y</button>
+                            </div>
+                        </div>
+                        <input type="range" id="tenureSlider" min="1" max="30" step="1" value="20" class="w-full">
+                        <div class="flex justify-between text-[11px] text-slate-400 font-medium">
+                            <span>1 Yr</span>
+                            <span>10 Yrs</span>
+                            <span>20 Yrs</span>
+                            <span>30 Yrs</span>
+                        </div>
+                    </div>
+
+                    <!-- Optional Extra Monthly Prepayment Simulator -->
+                    <div class="pt-3 border-t border-slate-100">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <span class="text-sm font-semibold text-slate-700 flex items-center gap-1.5">
+                                    Extra Monthly Prepayment
+                                    <span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700">Save Interest</span>
+                                </span>
+                                <p class="text-xs text-slate-400">Pay extra each month directly towards principal</p>
+                            </div>
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" id="prepayToggle" class="sr-only peer">
+                                <div class="w-10 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
+                            </label>
+                        </div>
+
+                        <div id="prepayControls" class="hidden mt-3 p-3.5 bg-emerald-50/70 border border-emerald-200/80 rounded-xl space-y-2.5">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-semibold text-emerald-900">Extra Payment / Month</span>
+                                <div class="flex items-center bg-white border border-emerald-300 rounded-lg px-2.5 py-1">
+                                    <span class="text-emerald-700 font-bold text-xs mr-1">₹</span>
+                                    <input type="number" id="prepayInput" value="10000" min="0" max="500000" step="1000" class="w-20 text-right font-bold text-emerald-950 text-xs focus:outline-none">
+                                </div>
+                            </div>
+                            <input type="range" id="prepaySlider" min="0" max="100000" step="1000" value="10000" class="w-full accent-emerald-600">
+                            <div id="prepaySavingsBanner" class="text-xs text-emerald-800 bg-white/80 p-2.5 rounded-lg border border-emerald-200 flex flex-col gap-1">
+                                <!-- Filled dynamically -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tenure Comparison Quick Table -->
+                <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-sm">
+                    <div class="flex items-center justify-between mb-3">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-900">Tenure Comparison Matrix</h3>
+                            <p class="text-xs text-slate-500">Click any row to apply that term period</p>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                                    <th class="py-2.5 px-2">Tenure</th>
+                                    <th class="py-2.5 px-2 text-right">Monthly EMI</th>
+                                    <th class="py-2.5 px-2 text-right">Total Interest</th>
+                                    <th class="py-2.5 px-2 text-right">Total Payable</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tenureComparisonBody" class="divide-y divide-slate-100 text-xs sm:text-sm">
+                                <!-- Populated via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Interactive Charts (7 cols on lg) -->
+            <div class="lg:col-span-7 space-y-6">
+                
+                <!-- Chart 2 (Top Right for Decision Making): EMI & Total Interest vs. Tenure Curve -->
+                <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-sm">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                        <div>
+                            <h2 class="text-base font-bold text-slate-900">Tenure Decision Curve: EMI vs. Total Interest</h2>
+                            <p class="text-xs text-slate-500">See how extending tenure lowers Monthly EMI (left axis) but increases Total Interest (right axis)</p>
+                        </div>
+                        <span id="selectedTenurePill" class="self-start sm:self-auto text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 px-2.5 py-1 rounded-full">
+                            Selected: 20 Yrs
+                        </span>
+                    </div>
+                    <div class="relative h-64 sm:h-72 w-full">
+                        <canvas id="tenureCurveChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Chart 1: Yearly Amortization Schedule (Stacked Bar + Balance Line) -->
+                <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-sm">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                        <div>
+                            <h2 class="text-base font-bold text-slate-900">Yearly Amortization & Balance Schedule</h2>
+                            <p class="text-xs text-slate-500">Annual Principal vs. Interest components and outstanding loan balance</p>
+                        </div>
+                    </div>
+                    <div class="relative h-64 sm:h-72 w-full">
+                        <canvas id="amortizationChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Chart 3: Principal vs Interest Breakdown Donut + Insights -->
+                <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-sm">
+                    <h2 class="text-base font-bold text-slate-900 mb-4">Total Payment Breakdown</h2>
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-6 items-center">
+                        <div class="sm:col-span-5 relative h-48 flex items-center justify-center">
+                            <canvas id="breakdownDonutChart"></canvas>
+                        </div>
+                        <div class="sm:col-span-7 space-y-3">
+                            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between">
+                                <div class="flex items-center gap-2.5">
+                                    <span class="w-3.5 h-3.5 rounded-full bg-indigo-600"></span>
+                                    <div>
+                                        <p class="text-xs font-semibold text-slate-700">Principal Loan Amount</p>
+                                        <p id="donutPrincipalPct" class="text-[11px] text-slate-400">51.3% of total outflow</p>
+                                    </div>
+                                </div>
+                                <span id="donutPrincipalVal" class="text-sm font-bold text-slate-900">₹65,00,000</span>
+                            </div>
+
+                            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between">
+                                <div class="flex items-center gap-2.5">
+                                    <span class="w-3.5 h-3.5 rounded-full bg-amber-500"></span>
+                                    <div>
+                                        <p class="text-xs font-semibold text-slate-700">Total Interest Payable</p>
+                                        <p id="donutInterestPct" class="text-[11px] text-slate-400">48.7% of total outflow</p>
+                                    </div>
+                                </div>
+                                <span id="donutInterestVal" class="text-sm font-bold text-amber-600">₹61,61,394</span>
+                            </div>
+
+                            <div id="smartTipBox" class="p-3 rounded-xl bg-indigo-50/70 border border-indigo-100 text-xs text-indigo-900 leading-relaxed">
+                                <!-- Dynamic financial insight -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Collapsible Year-by-Year Amortization Table -->
+        <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+            <button id="toggleScheduleBtn" type="button" class="w-full px-5 sm:px-6 py-4 flex items-center justify-between text-left hover:bg-slate-50/80 transition-colors">
+                <div>
+                    <h2 class="text-base font-bold text-slate-900">Year-by-Year Amortization Schedule</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Detailed annual breakdown of opening balance, principal repaid, interest paid, and closing balance</p>
+                </div>
+                <div class="flex items-center gap-2 text-indigo-600 font-semibold text-xs sm:text-sm">
+                    <span id="toggleScheduleText">Show Table</span>
+                    <svg id="toggleScheduleIcon" class="w-5 h-5 transform transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                    </svg>
+                </div>
+            </button>
+
+            <div id="scheduleTableContainer" class="hidden border-t border-slate-200">
+                <div class="overflow-x-auto max-h-[460px] custom-scrollbar">
+                    <table class="w-full text-left border-collapse">
+                        <thead class="bg-slate-50 sticky top-0 z-10 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                            <tr>
+                                <th class="py-3.5 px-4 sm:px-6">Year</th>
+                                <th class="py-3.5 px-4 text-right">Opening Balance</th>
+                                <th class="py-3.5 px-4 text-right text-indigo-700">Principal Paid</th>
+                                <th class="py-3.5 px-4 text-right text-amber-700">Interest Paid</th>
+                                <th class="py-3.5 px-4 text-right">Total Annual Payment</th>
+                                <th class="py-3.5 px-4 sm:px-6 text-right">Closing Balance</th>
+                            </tr>
+                        </thead>
+                        <tbody id="amortizationTableBody" class="divide-y divide-slate-100 text-xs sm:text-sm text-slate-700">
+                            <!-- Rows generated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 text-center text-xs text-slate-400">
+        Calculations use standard reducing-balance monthly compounding formula used by Indian banks & HFCs.
+    </footer>
+
+    <script>
+        // ==========================================
+        // 1. INDIAN NUMBER & CURRENCY FORMATTING
+        // ==========================================
+        const inrFormatter = new Intl.NumberFormat('en-IN', {
+            style: 'currency',
+            currency: 'INR',
+            maximumFractionDigits: 0
+        });
+
+        function formatINR(num) {
+            if (!isFinite(num) || isNaN(num)) return '₹0';
+            return inrFormatter.format(Math.round(num));
+        }
+
+        function formatLakhsCrores(num) {
+            if (num >= 10000000) {
+                return `₹${(num / 10000000).toFixed(2)} Cr`;
+            } else if (num >= 100000) {
+                return `₹${(num / 100000).toFixed(2)} L`;
+            } else if (num >= 1000) {
+                return `₹${(num / 1000).toFixed(1)}k`;
+            }
+            return formatINR(num);
+        }
+
+        function formatLakhsCroresLong(num) {
+            if (num >= 10000000) {
+                return `${(num / 10000000).toFixed(2)} Crores`;
+            } else if (num >= 100000) {
+                return `${(num / 100000).toFixed(2)} Lakhs`;
+            }
+            return formatINR(num);
+        }
+
+        // ==========================================
+        // 2. CORE LOAN CALCULATION ENGINE
+        // ==========================================
+        function calculateStandardEMI(principal, annualRate, tenureYears) {
+            const months = tenureYears * 12;
+            const monthlyRate = annualRate / 12 / 100;
+            if (monthlyRate === 0) return principal / months;
+            const factor = Math.pow(1 + monthlyRate, months);
+            return (principal * monthlyRate * factor) / (factor - 1);
+        }
+
+        function generateAmortizationSchedule(principal, annualRate, tenureYears, extraMonthlyPrepay = 0) {
+            const baseEMI = calculateStandardEMI(principal, annualRate, tenureYears);
+            const monthlyRate = annualRate / 12 / 100;
+            const maxMonths = tenureYears * 12;
+
+            let balance = principal;
+            let totalInterest = 0;
+            let totalPaid = 0;
+            let actualMonths = 0;
+
+            const yearlySchedule = [];
+            let currentYear = 1;
+            let yearOpening = balance;
+            let yearPrincipal = 0;
+            let yearInterest = 0;
+            let yearTotal = 0;
+
+            for (let m = 1; m <= maxMonths; m++) {
+                if (balance <= 0.5) break;
+
+                actualMonths = m;
+                const interestForMonth = balance * monthlyRate;
+                let totalMonthlyOutflow = baseEMI + extraMonthlyPrepay;
+                let principalForMonth = totalMonthlyOutflow - interestForMonth;
+
+                if (principalForMonth >= balance) {
+                    principalForMonth = balance;
+                    totalMonthlyOutflow = principalForMonth + interestForMonth;
+                    balance = 0;
+                } else {
+                    balance -= principalForMonth;
+                }
+
+                totalInterest += interestForMonth;
+                totalPaid += totalMonthlyOutflow;
+
+                yearPrincipal += principalForMonth;
+                yearInterest += interestForMonth;
+                yearTotal += totalMonthlyOutflow;
+
+                if (m % 12 === 0 || balance <= 0.5) {
+                    yearlySchedule.push({
+                        year: currentYear,
+                        openingBalance: yearOpening,
+                        principalPaid: yearPrincipal,
+                        interestPaid: yearInterest,
+                        totalPayment: yearTotal,
+                        closingBalance: Math.max(0, balance)
+                    });
+                    currentYear++;
+                    yearOpening = balance;
+                    yearPrincipal = 0;
+                    yearInterest = 0;
+                    yearTotal = 0;
+                }
+            }
+
+            return {
+                baseEMI,
+                totalInterest,
+                totalPaid,
+                actualMonths,
+                yearlySchedule
+            };
+        }
+
+        // ==========================================
+        // 3. STATE & DOM REFERENCES
+        // ==========================================
+        const state = {
+            principal: 6500000, // 65 Lakhs
+            rate: 7.6,          // 7.6%
+            tenure: 20,         // 20 Years
+            prepayEnabled: false,
+            prepayAmount: 10000
+        };
+
+        const els = {
+            amountInput: document.getElementById('amountInput'),
+            amountSlider: document.getElementById('amountSlider'),
+            amountInWords: document.getElementById('amountInWords'),
+            rateInput: document.getElementById('rateInput'),
+            rateSlider: document.getElementById('rateSlider'),
+            tenureInput: document.getElementById('tenureInput'),
+            tenureSlider: document.getElementById('tenureSlider'),
+            tenureMonthsLabel: document.getElementById('tenureMonthsLabel'),
+            quickTenureBtns: document.querySelectorAll('.quick-tenure'),
+            resetBtn: document.getElementById('resetBtn'),
+
+            prepayToggle: document.getElementById('prepayToggle'),
+            prepayControls: document.getElementById('prepayControls'),
+            prepayInput: document.getElementById('prepayInput'),
+            prepaySlider: document.getElementById('prepaySlider'),
+            prepaySavingsBanner: document.getElementById('prepaySavingsBanner'),
+
+            kpiTenureBadge: document.getElementById('kpiTenureBadge'),
+            kpiEmi: document.getElementById('kpiEmi'),
+            kpiEmiWords: document.getElementById('kpiEmiWords'),
+            kpiPrincipal: document.getElementById('kpiPrincipal'),
+            kpiPrincipalWords: document.getElementById('kpiPrincipalWords'),
+            kpiInterest: document.getElementById('kpiInterest'),
+            kpiInterestWords: document.getElementById('kpiInterestWords'),
+            kpiTotal: document.getElementById('kpiTotal'),
+            kpiTotalWords: document.getElementById('kpiTotalWords'),
+
+            selectedTenurePill: document.getElementById('selectedTenurePill'),
+            donutPrincipalPct: document.getElementById('donutPrincipalPct'),
+            donutPrincipalVal: document.getElementById('donutPrincipalVal'),
+            donutInterestPct: document.getElementById('donutInterestPct'),
+            donutInterestVal: document.getElementById('donutInterestVal'),
+            smartTipBox: document.getElementById('smartTipBox'),
+
+            tenureComparisonBody: document.getElementById('tenureComparisonBody'),
+            toggleScheduleBtn: document.getElementById('toggleScheduleBtn'),
+            toggleScheduleText: document.getElementById('toggleScheduleText'),
+            toggleScheduleIcon: document.getElementById('toggleScheduleIcon'),
+            scheduleTableContainer: document.getElementById('scheduleTableContainer'),
+            amortizationTableBody: document.getElementById('amortizationTableBody')
+        };
+
+        // ==========================================
+        // 4. CHART.JS INITIALIZATION
+        // ==========================================
+        Chart.defaults.font.family = "'Inter', sans-serif";
+        Chart.defaults.color = '#64748b';
+
+        let tenureCurveChart = null;
+        let amortizationChart = null;
+        let breakdownDonutChart = null;
+
+        function initCharts() {
+            // Chart 2: EMI & Total Interest vs. Tenure Curve
+            const ctxTenure = document.getElementById('tenureCurveChart').getContext('2d');
+            tenureCurveChart = new Chart(ctxTenure, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [
+                        {
+                            label: 'Monthly EMI (₹)',
+                            data: [],
+                            borderColor: '#4f46e5',
+                            backgroundColor: 'rgba(79, 70, 229, 0.12)',
+                            borderWidth: 3,
+                            tension: 0.35,
+                            yAxisID: 'yEmi',
+                            pointRadius: [],
+                            pointBackgroundColor: [],
+                            pointBorderColor: '#ffffff',
+                            pointBorderWidth: 2,
+                            pointHoverRadius: 7
+                        },
+                        {
+                            label: 'Total Interest Payable (₹)',
+                            data: [],
+                            borderColor: '#f59e0b',
+                            backgroundColor: 'rgba(245, 158, 11, 0.1)',
+                            borderWidth: 3,
+                            borderDash: [5, 4],
+                            tension: 0.35,
+                            yAxisID: 'yInterest',
+                            pointRadius: [],
+                            pointBackgroundColor: [],
+                            pointBorderColor: '#ffffff',
+                            pointBorderWidth: 2,
+                            pointHoverRadius: 7
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false,
+                    },
+                    onClick: (event, elements) => {
+                        if (elements.length > 0) {
+                            const idx = elements[0].index;
+                            const clickedYear = parseInt(tenureCurveChart.data.labels[idx]);
+                            if (!isNaN(clickedYear)) {
+                                setTenure(clickedYear);
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: { usePointStyle: true, boxWidth: 8, font: { size: 12, weight: '600' } }
+                        },
+                        tooltip: {
+                            backgroundColor: '#1e293b',
+                            padding: 12,
+                            cornerRadius: 10,
+                            callbacks: {
+                                title: (items) => `Tenure: ${items[0].label} Years`,
+                                label: (ctx) => {
+                                    const val = ctx.parsed.y;
+                                    if (ctx.datasetIndex === 0) {
+                                        return ` Monthly EMI: ${formatINR(val)}`;
+                                    }
+                                    return ` Total Interest: ${formatINR(val)} (${formatLakhsCrores(val)})`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            title: { display: true, text: 'Loan Tenure (Years) — Click any point to select', font: { size: 11, weight: '600' } }
+                        },
+                        yEmi: {
+                            type: 'linear',
+                            position: 'left',
+                            grid: { color: '#f1f5f9' },
+                            ticks: {
+                                callback: (v) => '₹' + (v / 1000).toFixed(0) + 'k'
+                            },
+                            title: { display: true, text: 'Monthly EMI', color: '#4f46e5', font: { size: 11, weight: '600' } }
+                        },
+                        yInterest: {
+                            type: 'linear',
+                            position: 'right',
+                            grid: { drawOnChartArea: false },
+                            ticks: {
+                                callback: (v) => formatLakhsCrores(v)
+                            },
+                            title: { display: true, text: 'Total Interest', color: '#d97706', font: { size: 11, weight: '600' } }
+                        }
+                    }
+                }
+            });
+
+            // Chart 1: Yearly Amortization Schedule (Stacked Bar + Balance Line)
+            const ctxAmort = document.getElementById('amortizationChart').getContext('2d');
+            amortizationChart = new Chart(ctxAmort, {
+                type: 'bar',
+                data: {
+                    labels: [],
+                    datasets: [
+                        {
+                            type: 'line',
+                            label: 'Closing Balance',
+                            data: [],
+                            borderColor: '#10b981',
+                            backgroundColor: '#10b981',
+                            borderWidth: 2.5,
+                            pointRadius: 2.5,
+                            tension: 0.3,
+                            yAxisID: 'yBalance',
+                            order: 0
+                        },
+                        {
+                            type: 'bar',
+                            label: 'Principal Paid',
+                            data: [],
+                            backgroundColor: '#4f46e5',
+                            borderRadius: 4,
+                            yAxisID: 'yAnnual',
+                            stack: 'payments',
+                            order: 1
+                        },
+                        {
+                            type: 'bar',
+                            label: 'Interest Paid',
+                            data: [],
+                            backgroundColor: '#f59e0b',
+                            borderRadius: 4,
+                            yAxisID: 'yAnnual',
+                            stack: 'payments',
+                            order: 2
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: { usePointStyle: true, boxWidth: 8, font: { size: 12, weight: '600' } }
+                        },
+                        tooltip: {
+                            backgroundColor: '#1e293b',
+                            padding: 12,
+                            cornerRadius: 10,
+                            callbacks: {
+                                title: (items) => `Year ${items[0].label}`,
+                                label: (ctx) => ` ${ctx.dataset.label}: ${formatINR(ctx.parsed.y)} (${formatLakhsCrores(ctx.parsed.y)})`
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            stacked: true,
+                            grid: { display: false },
+                            title: { display: true, text: 'Loan Year', font: { size: 11, weight: '600' } }
+                        },
+                        yAnnual: {
+                            stacked: true,
+                            position: 'left',
+                            grid: { color: '#f1f5f9' },
+                            ticks: {
+                                callback: (v) => formatLakhsCrores(v)
+                            },
+                            title: { display: true, text: 'Annual Payment', font: { size: 11, weight: '600' } }
+                        },
+                        yBalance: {
+                            position: 'right',
+                            grid: { drawOnChartArea: false },
+                            ticks: {
+                                callback: (v) => formatLakhsCrores(v)
+                            },
+                            title: { display: true, text: 'Remaining Balance', color: '#059669', font: { size: 11, weight: '600' } }
+                        }
+                    }
+                }
+            });
+
+            // Chart 3: Principal vs Interest Donut Chart
+            const ctxDonut = document.getElementById('breakdownDonutChart').getContext('2d');
+            breakdownDonutChart = new Chart(ctxDonut, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Principal Amount', 'Total Interest'],
+                    datasets: [{
+                        data: [6500000, 6161394],
+                        backgroundColor: ['#4f46e5', '#f59e0b'],
+                        borderWidth: 0,
+                        hoverOffset: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '70%',
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#1e293b',
+                            padding: 10,
+                            cornerRadius: 8,
+                            callbacks: {
+                                label: (ctx) => ` ${ctx.label}: ${formatINR(ctx.parsed)} (${formatLakhsCrores(ctx.parsed)})`
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // ==========================================
+        // 5. UPDATE UI & CHARTS
+        // ==========================================
+        function updateAll() {
+            const { principal, rate, tenure, prepayEnabled, prepayAmount } = state;
+            const activePrepay = prepayEnabled ? prepayAmount : 0;
+
+            // Base calculation (without prepayment for comparison)
+            const baseResult = generateAmortizationSchedule(principal, rate, tenure, 0);
+            // Active calculation (with optional prepayment)
+            const activeResult = generateAmortizationSchedule(principal, rate, tenure, activePrepay);
+
+            const totalPayable = activeResult.totalPaid;
+            const totalInterest = activeResult.totalInterest;
+            const principalPct = ((principal / totalPayable) * 100).toFixed(1);
+            const interestPct = ((totalInterest / totalPayable) * 100).toFixed(1);
+
+            // Update Input Helper Labels
+            els.amountInWords.textContent = `₹ ${formatLakhsCroresLong(principal)}`;
+            els.tenureMonthsLabel.textContent = `${tenure * 12} Monthly Installments`;
+            els.selectedTenurePill.textContent = `Selected: ${tenure} ${tenure === 1 ? 'Yr' : 'Yrs'}`;
+
+            // Update Quick Tenure Buttons styling
+            els.quickTenureBtns.forEach(btn => {
+                const btnTenure = parseInt(btn.dataset.tenure);
+                if (btnTenure === tenure) {
+                    btn.className = 'quick-tenure px-2 py-0.5 rounded-md text-[11px] font-semibold bg-indigo-600 text-white transition shadow-sm';
+                } else {
+                    btn.className = 'quick-tenure px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 hover:bg-indigo-100 text-slate-600 hover:text-indigo-700 transition';
+                }
+            });
+
+            // Update KPI Cards
+            els.kpiTenureBadge.textContent = `${tenure} ${tenure === 1 ? 'Yr' : 'Yrs'}`;
+            const displayEMI = activePrepay > 0 ? activeResult.baseEMI + activePrepay : activeResult.baseEMI;
+            els.kpiEmi.textContent = formatINR(displayEMI);
+            els.kpiEmiWords.textContent = activePrepay > 0
+                ? `Base ₹${Math.round(activeResult.baseEMI).toLocaleString('en-IN')} + ₹${activePrepay.toLocaleString('en-IN')} extra`
+                : `≈ ${formatLakhsCrores(activeResult.baseEMI)} / month`;
+
+            els.kpiPrincipal.textContent = formatINR(principal);
+            els.kpiPrincipalWords.textContent = `${formatLakhsCroresLong(principal)} (${principalPct}% of total)`;
+
+            els.kpiInterest.textContent = formatINR(totalInterest);
+            els.kpiInterestWords.textContent = `${formatLakhsCroresLong(totalInterest)} (${interestPct}% of total)`;
+
+            els.kpiTotal.textContent = formatINR(totalPayable);
+            els.kpiTotalWords.textContent = `${formatLakhsCroresLong(totalPayable)} (Principal + Interest)`;
+
+            // Prepayment Savings Banner
+            if (prepayEnabled && prepayAmount > 0) {
+                const interestSaved = Math.max(0, baseResult.totalInterest - activeResult.totalInterest);
+                const monthsSaved = Math.max(0, baseResult.actualMonths - activeResult.actualMonths);
+                const yearsSaved = Math.floor(monthsSaved / 12);
+                const remMonthsSaved = monthsSaved % 12;
+                let timeSavedStr = '';
+                if (yearsSaved > 0) timeSavedStr += `${yearsSaved} yr${yearsSaved > 1 ? 's' : ''} `;
+                if (remMonthsSaved > 0) timeSavedStr += `${remMonthsSaved} mo${remMonthsSaved > 1 ? 's' : ''}`;
+                if (!timeSavedStr) timeSavedStr = '0 months';
+
+                els.prepaySavingsBanner.innerHTML = `
+                    <div class="flex justify-between items-center">
+                        <span class="font-medium">Interest Saved:</span>
+                        <span class="font-bold text-emerald-700">${formatINR(interestSaved)} (${formatLakhsCrores(interestSaved)})</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="font-medium">Loan Closed Early By:</span>
+                        <span class="font-bold text-emerald-700">${timeSavedStr.trim()}</span>
+                    </div>
+                `;
+            } else if (prepayEnabled) {
+                els.prepaySavingsBanner.innerHTML = `<span class="text-slate-500">Increase extra monthly payment above ₹0 to see interest & tenure savings.</span>`;
+            }
+
+            // Update Donut Breakdown & Insight Box
+            els.donutPrincipalPct.textContent = `${principalPct}% of total outflow`;
+            els.donutPrincipalVal.textContent = formatINR(principal);
+            els.donutInterestPct.textContent = `${interestPct}% of total outflow`;
+            els.donutInterestVal.textContent = formatINR(totalInterest);
+
+            // Smart comparison tip (comparing current tenure vs 5 years shorter if tenure > 10)
+            if (tenure > 5) {
+                const shorterTenure = Math.max(5, tenure - 5);
+                const shorterRes = generateAmortizationSchedule(principal, rate, shorterTenure, 0);
+                const emiDiff = shorterRes.baseEMI - baseResult.baseEMI;
+                const interestDiff = baseResult.totalInterest - shorterRes.totalInterest;
+                els.smartTipBox.innerHTML = `
+                    <strong>Decision Tip:</strong> Reducing tenure from <strong>${tenure} yrs</strong> to <strong>${shorterTenure} yrs</strong> increases your EMI by <strong>${formatINR(emiDiff)}/mo</strong>, but saves you <strong>${formatINR(interestDiff)} (${formatLakhsCrores(interestDiff)})</strong> in total interest!
+                `;
+            } else {
+                els.smartTipBox.innerHTML = `
+                    <strong>Decision Tip:</strong> At <strong>${tenure} years</strong>, you pay off the loan rapidly and keep total interest minimal at just <strong>${interestPct}%</strong> of your total payment.
+                `;
+            }
+
+            // Update Chart 3: Donut
+            breakdownDonutChart.data.datasets[0].data = [principal, totalInterest];
+            breakdownDonutChart.update();
+
+            // Update Chart 1: Yearly Amortization
+            const yearsLabels = activeResult.yearlySchedule.map(row => row.year);
+            const principalData = activeResult.yearlySchedule.map(row => Math.round(row.principalPaid));
+            const interestData = activeResult.yearlySchedule.map(row => Math.round(row.interestPaid));
+            const balanceData = activeResult.yearlySchedule.map(row => Math.round(row.closingBalance));
+
+            amortizationChart.data.labels = yearsLabels;
+            amortizationChart.data.datasets[0].data = balanceData;
+            amortizationChart.data.datasets[1].data = principalData;
+            amortizationChart.data.datasets[2].data = interestData;
+            amortizationChart.update();
+
+            // Update Chart 2: Tenure Decision Curve (from 3 yrs to 30 yrs)
+            const curveTenures = [];
+            for (let y = 3; y <= 30; y++) {
+                curveTenures.push(y);
+            }
+            const curveEmis = [];
+            const curveInterests = [];
+            const emiPointRadii = [];
+            const emiPointColors = [];
+            const intPointRadii = [];
+            const intPointColors = [];
+
+            curveTenures.forEach(y => {
+                const emi = calculateStandardEMI(principal, rate, y);
+                const totInt = (emi * y * 12) - principal;
+                curveEmis.push(Math.round(emi));
+                curveInterests.push(Math.round(totInt));
+
+                if (y === tenure) {
+                    emiPointRadii.push(7);
+                    emiPointColors.push('#312e81');
+                    intPointRadii.push(7);
+                    intPointColors.push('#b45309');
+                } else {
+                    emiPointRadii.push(2.5);
+                    emiPointColors.push('#4f46e5');
+                    intPointRadii.push(2.5);
+                    intPointColors.push('#f59e0b');
+                }
+            });
+
+            tenureCurveChart.data.labels = curveTenures;
+            tenureCurveChart.data.datasets[0].data = curveEmis;
+            tenureCurveChart.data.datasets[0].pointRadius = emiPointRadii;
+            tenureCurveChart.data.datasets[0].pointBackgroundColor = emiPointColors;
+
+            tenureCurveChart.data.datasets[1].data = curveInterests;
+            tenureCurveChart.data.datasets[1].pointRadius = intPointRadii;
+            tenureCurveChart.data.datasets[1].pointBackgroundColor = intPointColors;
+            tenureCurveChart.update();
+
+            // Update Tenure Comparison Matrix Table
+            updateTenureComparisonTable(principal, rate, tenure);
+
+            // Update Year-by-Year Amortization Table
+            updateAmortizationTable(activeResult.yearlySchedule);
+        }
+
+        function updateTenureComparisonTable(principal, rate, selectedTenure) {
+            const sampleTenures = [10, 15, 20, 25, 30];
+            if (!sampleTenures.includes(selectedTenure)) {
+                sampleTenures.push(selectedTenure);
+                sampleTenures.sort((a, b) => a - b);
+            }
+
+            els.tenureComparisonBody.innerHTML = sampleTenures.map(y => {
+                const emi = calculateStandardEMI(principal, rate, y);
+                const totalPay = emi * y * 12;
+                const totalInt = totalPay - principal;
+                const isSelected = y === selectedTenure;
+
+                return `
+                    <tr onclick="setTenure(${y})" class="cursor-pointer transition-colors ${isSelected ? 'bg-indigo-50/90 font-semibold text-indigo-950' : 'hover:bg-slate-50 text-slate-700'}">
+                        <td class="py-2.5 px-2 flex items-center gap-1.5">
+                            <span>${y} Yrs</span>
+                            ${isSelected ? '<span class="w-2 h-2 rounded-full bg-indigo-600"></span>' : ''}
+                        </td>
+                        <td class="py-2.5 px-2 text-right font-semibold ${isSelected ? 'text-indigo-700' : ''}">${formatINR(emi)}</td>
+                        <td class="py-2.5 px-2 text-right text-amber-700">${formatLakhsCrores(totalInt)}</td>
+                        <td class="py-2.5 px-2 text-right text-slate-600">${formatLakhsCrores(totalPay)}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function updateAmortizationTable(schedule) {
+            els.amortizationTableBody.innerHTML = schedule.map(row => `
+                <tr class="hover:bg-slate-50/90 transition-colors">
+                    <td class="py-3 px-4 sm:px-6 font-semibold text-slate-900">Year ${row.year}</td>
+                    <td class="py-3 px-4 text-right text-slate-600">${formatINR(row.openingBalance)}</td>
+                    <td class="py-3 px-4 text-right font-medium text-indigo-600">${formatINR(row.principalPaid)}</td>
+                    <td class="py-3 px-4 text-right font-medium text-amber-600">${formatINR(row.interestPaid)}</td>
+                    <td class="py-3 px-4 text-right font-semibold text-slate-800">${formatINR(row.totalPayment)}</td>
+                    <td class="py-3 px-4 sm:px-6 text-right font-semibold text-emerald-700">${formatINR(row.closingBalance)}</td>
+                </tr>
+            `).join('');
+        }
+
+        // ==========================================
+        // 6. EVENT LISTENERS & INPUT SYNC
+        // ==========================================
+        function setTenure(years) {
+            const clamped = Math.min(30, Math.max(1, parseInt(years) || 20));
+            state.tenure = clamped;
+            els.tenureInput.value = clamped;
+            els.tenureSlider.value = clamped;
+            updateAll();
+        }
+
+        // Amount Sync
+        els.amountSlider.addEventListener('input', (e) => {
+            state.principal = parseFloat(e.target.value);
+            els.amountInput.value = state.principal;
+            updateAll();
+        });
+
+        els.amountInput.addEventListener('input', (e) => {
+            let val = parseFloat(e.target.value);
+            if (isNaN(val)) return;
+            if (val > 100000000) val = 100000000; // Cap at 10 Cr for safety
+            state.principal = Math.max(100000, val);
+            els.amountSlider.value = Math.min(50000000, Math.max(500000, state.principal));
+            updateAll();
+        });
+
+        els.amountInput.addEventListener('blur', () => {
+            if (!els.amountInput.value || parseFloat(els.amountInput.value) < 100000) {
+                state.principal = 500000;
+                els.amountInput.value = state.principal;
+                els.amountSlider.value = state.principal;
+                updateAll();
+            }
+        });
+
+        // Rate Sync
+        els.rateSlider.addEventListener('input', (e) => {
+            state.rate = parseFloat(e.target.value);
+            els.rateInput.value = state.rate;
+            updateAll();
+        });
+
+        els.rateInput.addEventListener('input', (e) => {
+            let val = parseFloat(e.target.value);
+            if (isNaN(val)) return;
+            val = Math.min(25, Math.max(1, val));
+            state.rate = val;
+            els.rateSlider.value = Math.min(15, Math.max(5, val));
+            updateAll();
+        });
+
+        els.rateInput.addEventListener('blur', () => {
+            if (!els.rateInput.value || parseFloat(els.rateInput.value) < 1) {
+                state.rate = 7.6;
+                els.rateInput.value = state.rate;
+                els.rateSlider.value = state.rate;
+                updateAll();
+            }
+        });
+
+        // Tenure Sync
+        els.tenureSlider.addEventListener('input', (e) => {
+            setTenure(e.target.value);
+        });
+
+        els.tenureInput.addEventListener('input', (e) => {
+            let val = parseInt(e.target.value);
+            if (isNaN(val)) return;
+            val = Math.min(30, Math.max(1, val));
+            state.tenure = val;
+            els.tenureSlider.value = val;
+            updateAll();
+        });
+
+        els.tenureInput.addEventListener('blur', () => {
+            if (!els.tenureInput.value || parseInt(els.tenureInput.value) < 1) {
+                setTenure(20);
+            }
+        });
+
+        // Quick Tenure Buttons
+        els.quickTenureBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                setTenure(btn.dataset.tenure);
+            });
+        });
+
+        // Prepayment Toggle & Inputs
+        els.prepayToggle.addEventListener('change', (e) => {
+            state.prepayEnabled = e.target.checked;
+            if (state.prepayEnabled) {
+                els.prepayControls.classList.remove('hidden');
+            } else {
+                els.prepayControls.classList.add('hidden');
+            }
+            updateAll();
+        });
+
+        els.prepaySlider.addEventListener('input', (e) => {
+            state.prepayAmount = parseFloat(e.target.value) || 0;
+            els.prepayInput.value = state.prepayAmount;
+            updateAll();
+        });
+
+        els.prepayInput.addEventListener('input', (e) => {
+            let val = parseFloat(e.target.value);
+            if (isNaN(val)) val = 0;
+            val = Math.max(0, val);
+            state.prepayAmount = val;
+            els.prepaySlider.value = Math.min(100000, val);
+            updateAll();
+        });
+
+        // Collapsible Schedule Table Toggle
+        els.toggleScheduleBtn.addEventListener('click', () => {
+            const isHidden = els.scheduleTableContainer.classList.contains('hidden');
+            if (isHidden) {
+                els.scheduleTableContainer.classList.remove('hidden');
+                els.toggleScheduleText.textContent = 'Hide Table';
+                els.toggleScheduleIcon.classList.add('rotate-180');
+            } else {
+                els.scheduleTableContainer.classList.add('hidden');
+                els.toggleScheduleText.textContent = 'Show Table';
+                els.toggleScheduleIcon.classList.remove('rotate-180');
+            }
+        });
+
+        // Reset Button
+        els.resetBtn.addEventListener('click', () => {
+            state.principal = 6500000;
+            state.rate = 7.6;
+            state.tenure = 20;
+            state.prepayEnabled = false;
+            state.prepayAmount = 10000;
+
+            els.amountInput.value = state.principal;
+            els.amountSlider.value = state.principal;
+            els.rateInput.value = state.rate;
+            els.rateSlider.value = state.rate;
+            els.tenureInput.value = state.tenure;
+            els.tenureSlider.value = state.tenure;
+            els.prepayToggle.checked = false;
+            els.prepayControls.classList.add('hidden');
+            els.prepayInput.value = state.prepayAmount;
+            els.prepaySlider.value = state.prepayAmount;
+
+            updateAll();
+        });
+
+        // Initialize on Load
+        window.addEventListener('DOMContentLoaded', () => {
+            initCharts();
+            updateAll();
+        });
+    </script>
+</body>
+</html>

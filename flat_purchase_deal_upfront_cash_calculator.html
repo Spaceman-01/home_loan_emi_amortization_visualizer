@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flat Purchase Deal & Upfront Cash Calculator</title>
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'media',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased min-h-screen selection:bg-indigo-500 selection:text-white">
+  <!-- Main Container -->
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
+    
+    <!-- Header & Quick Presets -->
+    <header class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-6 border-b border-slate-200 dark:border-slate-800">
+      <div>
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300 border border-indigo-200/60 dark:border-indigo-800/60 mb-2">
+          <span class="w-2 h-2 rounded-full bg-indigo-600 dark:bg-indigo-400"></span>
+          Home Loan & Registration Optimizer
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+          Flat Purchase Deal & Upfront Cash Calculator
+        </h1>
+        <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">
+          Optimize your registration value, LTV cap, and EMI ceiling to calculate exact out-of-pocket cash needed.
+        </p>
+      </div>
+
+      <!-- Preset Buttons -->
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-xs font-medium text-slate-500 dark:text-slate-400 mr-1">Presets:</span>
+        <button
+          type="button"
+          onclick="applyPreset('optimal')"
+          class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition active:scale-[0.98]"
+        >
+          Optimal ₹85L Reg Deal
+        </button>
+        <button
+          type="button"
+          onclick="applyPreset('full')"
+          class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-800 shadow-sm transition active:scale-[0.98]"
+        >
+          Full ₹92.5L Reg Deal
+        </button>
+        <button
+          type="button"
+          onclick="applyPreset('ltv90')"
+          class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-800 shadow-sm transition active:scale-[0.98]"
+        >
+          90% LTV Deal
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Grid: Left Controls, Right Results -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 mt-6 sm:mt-8">
+      
+      <!-- Left Column: Interactive Inputs (5 cols on lg) -->
+      <section class="lg:col-span-5 space-y-5">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm">
+          <div class="flex items-center justify-between mb-5">
+            <h2 class="text-base font-bold text-slate-900 dark:text-white">Deal & Loan Parameters</h2>
+            <button
+              type="button"
+              onclick="applyOptimalRegValue()"
+              class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline"
+              title="Set Registration Value = Target Loan / LTV%"
+            >
+              Auto-set Optimal Reg Value
+            </button>
+          </div>
+
+          <div class="space-y-6">
+            <!-- 1. Owner Deal Value -->
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <label for="ownerValInput" class="text-sm font-medium text-slate-700 dark:text-slate-300">
+                  Owner Deal Value (Before Tax)
+                </label>
+                <span id="ownerValLakhs" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/60 px-2 py-0.5 rounded-md">
+                  ₹92.50 L
+                </span>
+              </div>
+              <div class="flex items-center gap-3">
+                <input
+                  id="ownerValSlider"
+                  type="range"
+                  min="7000000"
+                  max="12000000"
+                  step="50000"
+                  value="9250000"
+                  class="w-full accent-indigo-600 cursor-pointer h-2 bg-slate-200 dark:bg-slate-800 rounded-lg"
+                />
+                <div class="relative w-36 shrink-0">
+                  <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs font-medium">₹</span>
+                  <input
+                    id="ownerValInput"
+                    type="number"
+                    min="7000000"
+                    max="12000000"
+                    step="50000"
+                    value="9250000"
+                    class="w-full pl-6 pr-2.5 py-1.5 text-sm font-semibold rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <!-- 2. Registration Value -->
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <label for="regValInput" class="text-sm font-medium text-slate-700 dark:text-slate-300">
+                  Registration Value (Agreement)
+                </label>
+                <span id="regValLakhs" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/60 px-2 py-0.5 rounded-md">
+                  ₹85.00 L
+                </span>
+              </div>
+              <div class="flex items-center gap-3">
+                <input
+                  id="regValSlider"
+                  type="range"
+                  min="6000000"
+                  max="12000000"
+                  step="50000"
+                  value="8500000"
+                  class="w-full accent-indigo-600 cursor-pointer h-2 bg-slate-200 dark:bg-slate-800 rounded-lg"
+                />
+                <div class="relative w-36 shrink-0">
+                  <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs font-medium">₹</span>
+                  <input
+                    id="regValInput"
+                    type="number"
+                    min="6000000"
+                    max="12000000"
+                    step="50000"
+                    value="8500000"
+                    class="w-full pl-6 pr-2.5 py-1.5 text-sm font-semibold rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <!-- 3. Bank LTV (%) -->
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <label for="ltvInput" class="text-sm font-medium text-slate-700 dark:text-slate-300">
+                  Bank LTV (Loan-to-Value)
+                </label>
+                <span id="maxLtvCapLabel" class="text-xs text-slate-500 dark:text-slate-400">
+                  Cap: ₹68.00 L
+                </span>
+              </div>
+              <div class="flex items-center gap-3">
+                <input
+                  id="ltvSlider"
+                  type="range"
+                  min="50"
+                  max="90"
+                  step="1"
+                  value="80"
+                  class="w-full accent-indigo-600 cursor-pointer h-2 bg-slate-200 dark:bg-slate-800 rounded-lg"
+                />
+                <div class="relative w-36 shrink-0">
+                  <input
+                    id="ltvInput"
+                    type="number"
+                    min="50"
+                    max="90"
+                    step="1"
+                    value="80"
+                    class="w-full pl-3 pr-7 py-1.5 text-sm font-semibold rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
+                  <span class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs font-medium">%</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 4. Target / EMI-Capped Loan Amount -->
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <label for="targetLoanInput" class="text-sm font-medium text-slate-700 dark:text-slate-300">
+                  Target / EMI-Capped Loan
+                </label>
+                <span id="targetLoanLakhs" class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-md">
+                  ₹68.00 L
+                </span>
+              </div>
+              <div class="flex items-center gap-3">
+                <input
+                  id="targetLoanSlider"
+                  type="range"
+                  min="4000000"
+                  max="9500000"
+                  step="50000"
+                  value="6800000"
+                  class="w-full accent-emerald-600 cursor-pointer h-2 bg-slate-200 dark:bg-slate-800 rounded-lg"
+                />
+                <div class="relative w-36 shrink-0">
+                  <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs font-medium">₹</span>
+                  <input
+                    id="targetLoanInput"
+                    type="number"
+                    min="4000000"
+                    max="9500000"
+                    step="50000"
+                    value="6800000"
+                    class="w-full pl-6 pr-2.5 py-1.5 text-sm font-semibold rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <!-- 5. Registration & Stamp Duty Tax (%) -->
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <label for="taxRateInput" class="text-sm font-medium text-slate-700 dark:text-slate-300">
+                  Registration & Stamp Duty Tax
+                </label>
+                <span id="taxAmountPreview" class="text-xs font-semibold text-amber-600 dark:text-amber-400">
+                  ₹5,95,000
+                </span>
+              </div>
+              <div class="flex items-center gap-3">
+                <input
+                  id="taxRateSlider"
+                  type="range"
+                  min="4"
+                  max="10"
+                  step="0.5"
+                  value="7"
+                  class="w-full accent-amber-500 cursor-pointer h-2 bg-slate-200 dark:bg-slate-800 rounded-lg"
+                />
+                <div class="relative w-36 shrink-0">
+                  <input
+                    id="taxRateInput"
+                    type="number"
+                    min="4"
+                    max="10"
+                    step="0.5"
+                    value="7"
+                    class="w-full pl-3 pr-7 py-1.5 text-sm font-semibold rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  />
+                  <span class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs font-medium">%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Optional EMI Estimator Card -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-sm font-bold text-slate-900 dark:text-white">Live EMI Affordability Check</h3>
+            <span class="text-xs text-slate-500 dark:text-slate-400">Target: ₹50k–₹55k/mo</span>
+          </div>
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label for="interestRateInput" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
+                Interest Rate (% p.a.)
+              </label>
+              <input
+                id="interestRateInput"
+                type="number"
+                min="6"
+                max="14"
+                step="0.1"
+                value="8.5"
+                class="w-full px-3 py-2 text-sm font-semibold rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+            <div>
+              <label for="tenureYearsInput" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
+                Loan Tenure (Years)
+              </label>
+              <input
+                id="tenureYearsInput"
+                type="number"
+                min="5"
+                max="30"
+                step="1"
+                value="25"
+                class="w-full px-3 py-2 text-sm font-semibold rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+          </div>
+
+          <div class="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+            <div>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Estimated Monthly EMI</p>
+              <p id="monthlyEmiDisplay" class="text-xl font-extrabold text-slate-900 dark:text-white mt-0.5">
+                ₹54,755
+              </p>
+            </div>
+            <span id="emiStatusBadge" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60">
+              Within ₹55k Budget
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: Outputs, Insights & Visual Breakdown (7 cols on lg) -->
+      <section class="lg:col-span-7 space-y-6">
+        
+        <!-- Primary KPI Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <!-- Total Cost of Flat -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between">
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                Total Cost of Flat
+              </p>
+              <p id="totalCostDisplay" class="text-2xl font-extrabold text-slate-900 dark:text-white mt-2">
+                ₹98,45,000
+              </p>
+            </div>
+            <p id="totalCostSub" class="text-xs text-slate-500 dark:text-slate-400 mt-3">
+              ₹98.45 Lakhs (incl. tax)
+            </p>
+          </div>
+
+          <!-- Effective Sanctioned Loan -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between">
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                Sanctioned Bank Loan
+              </p>
+              <p id="sanctionedLoanDisplay" class="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-2">
+                ₹68,00,000
+              </p>
+            </div>
+            <p id="sanctionedLoanSub" class="text-xs text-slate-500 dark:text-slate-400 mt-3">
+              ₹68.00 Lakhs (69.1% of total)
+            </p>
+          </div>
+
+          <!-- Amount to Pay Excl. Loan -->
+          <div class="bg-gradient-to-br from-indigo-600 to-indigo-700 dark:from-indigo-600 dark:to-indigo-800 rounded-2xl p-5 shadow-md text-white flex flex-col justify-between">
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-wider text-indigo-100">
+                Pay Excl. Loan (Cash)
+              </p>
+              <p id="upfrontCashDisplay" class="text-2xl font-extrabold text-white mt-2">
+                ₹30,45,000
+              </p>
+            </div>
+            <p id="upfrontCashSub" class="text-xs text-indigo-100 mt-3">
+              ₹30.45 Lakhs out-of-pocket
+            </p>
+          </div>
+        </div>
+
+        <!-- Smart Deal Insight Banner -->
+        <div id="insightBanner" class="rounded-2xl border p-4 sm:p-5 flex items-start gap-3.5 transition-colors bg-indigo-50/70 border-indigo-200 text-indigo-950 dark:bg-indigo-950/40 dark:border-indigo-800/70 dark:text-indigo-100">
+          <div id="insightIcon" class="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 font-bold text-sm mt-0.5">
+            i
+          </div>
+          <div class="space-y-1 text-sm">
+            <p id="insightTitle" class="font-bold">Optimal Registration Alignment</p>
+            <p id="insightBody" class="text-xs sm:text-sm opacity-90 leading-relaxed">
+              To unlock a ₹68.00 Lakh loan at 80% LTV, your minimum required registration value is ₹85.00 Lakhs.
+            </p>
+          </div>
+        </div>
+
+        <!-- Visual Stacked Progress Bar & Cost Breakdown -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h3 class="text-base font-bold text-slate-900 dark:text-white">Total Cost Breakdown</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">How the total purchase cost is funded between Bank & You</p>
+            </div>
+            <button
+              type="button"
+              onclick="copySummary()"
+              id="copyBtn"
+              class="self-start sm:self-auto px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition"
+            >
+              Copy Deal Summary
+            </button>
+          </div>
+
+          <!-- Stacked Bar -->
+          <div class="space-y-2">
+            <div class="w-full h-5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden flex p-0.5 gap-0.5">
+              <div id="barLoan" class="h-full bg-emerald-500 rounded-l-full transition-all duration-300" style="width: 69%"></div>
+              <div id="barDownPayment" class="h-full bg-indigo-500 transition-all duration-300" style="width: 17%"></div>
+              <div id="barGap" class="h-full bg-sky-400 transition-all duration-300" style="width: 8%"></div>
+              <div id="barTax" class="h-full bg-amber-500 rounded-r-full transition-all duration-300" style="width: 6%"></div>
+            </div>
+            <!-- Legend -->
+            <div class="flex flex-wrap gap-x-5 gap-y-2 pt-1 text-xs text-slate-600 dark:text-slate-400">
+              <div class="flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                <span>Bank Loan (<span id="pctLoan">69.1%</span>)</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span>
+                <span>Reg. Down Payment (<span id="pctDown">17.3%</span>)</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>
+                <span>Non-Reg. Gap (<span id="pctGap">7.6%</span>)</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                <span>Reg. & Stamp Tax (<span id="pctTax">6.0%</span>)</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Detailed Table of Out-of-Pocket Cash vs Bank Loan -->
+          <div class="border-t border-slate-100 dark:border-slate-800 pt-5 space-y-3">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Itemized Payment Schedule
+            </h4>
+
+            <div class="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
+              <!-- Row 1: Down Payment on Reg Value -->
+              <div class="py-3 flex items-center justify-between gap-4">
+                <div>
+                  <p class="font-semibold text-slate-800 dark:text-slate-200">1. Registered Down Payment</p>
+                  <p class="text-xs text-slate-500 dark:text-slate-400">Registration Value minus Sanctioned Loan</p>
+                </div>
+                <div class="text-right">
+                  <p id="rowDownPayment" class="font-bold text-slate-900 dark:text-white">₹17,00,000</p>
+                  <p id="rowDownPaymentL" class="text-xs text-slate-500">₹17.00 L</p>
+                </div>
+              </div>
+
+              <!-- Row 2: Non-Registered / Gap Amount -->
+              <div class="py-3 flex items-center justify-between gap-4">
+                <div>
+                  <p class="font-semibold text-slate-800 dark:text-slate-200">2. Non-Registered / Amenities Gap</p>
+                  <p class="text-xs text-slate-500 dark:text-slate-400">Owner Deal Value minus Registration Value</p>
+                </div>
+                <div class="text-right">
+                  <p id="rowGapAmount" class="font-bold text-slate-900 dark:text-white">₹7,50,000</p>
+                  <p id="rowGapAmountL" class="text-xs text-slate-500">₹7.50 L</p>
+                </div>
+              </div>
+
+              <!-- Row 3: Registration & Stamp Duty Tax -->
+              <div class="py-3 flex items-center justify-between gap-4">
+                <div>
+                  <p class="font-semibold text-slate-800 dark:text-slate-200">3. Stamp Duty & Registration Tax</p>
+                  <p id="rowTaxDesc" class="text-xs text-slate-500 dark:text-slate-400">7% of Registration Value</p>
+                </div>
+                <div class="text-right">
+                  <p id="rowTaxAmount" class="font-bold text-amber-600 dark:text-amber-400">₹5,95,000</p>
+                  <p id="rowTaxAmountL" class="text-xs text-slate-500">₹5.95 L</p>
+                </div>
+              </div>
+
+              <!-- Subtotal: Upfront Cash -->
+              <div class="py-3.5 flex items-center justify-between gap-4 bg-indigo-50/60 dark:bg-indigo-950/30 px-3 rounded-xl">
+                <div>
+                  <p class="font-bold text-indigo-950 dark:text-indigo-200">Total Amount to Pay Excl. Loan (1 + 2 + 3)</p>
+                  <p class="text-xs text-indigo-700/80 dark:text-indigo-300/80">Total liquid funds required from your pocket</p>
+                </div>
+                <div class="text-right">
+                  <p id="rowTotalUpfront" class="text-base font-extrabold text-indigo-700 dark:text-indigo-300">₹30,45,000</p>
+                  <p id="rowTotalUpfrontL" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400">₹30.45 L</p>
+                </div>
+              </div>
+
+              <!-- Bank Loan Portion -->
+              <div class="py-3 flex items-center justify-between gap-4">
+                <div>
+                  <p class="font-semibold text-emerald-700 dark:text-emerald-400">4. Effective Bank Loan Disbursal</p>
+                  <p id="rowLoanCapNote" class="text-xs text-slate-500 dark:text-slate-400">Min(Target Loan, LTV Cap)</p>
+                </div>
+                <div class="text-right">
+                  <p id="rowSanctionedLoan" class="font-bold text-emerald-600 dark:text-emerald-400">₹68,00,000</p>
+                  <p id="rowSanctionedLoanL" class="text-xs text-slate-500">₹68.00 L</p>
+                </div>
+              </div>
+
+              <!-- Grand Total -->
+              <div class="pt-3.5 flex items-center justify-between gap-4">
+                <div>
+                  <p class="font-extrabold text-slate-900 dark:text-white">Grand Total Cost of Flat</p>
+                  <p class="text-xs text-slate-500 dark:text-slate-400">Owner Payout + Registration Tax</p>
+                </div>
+                <div class="text-right">
+                  <p id="rowGrandTotal" class="text-lg font-extrabold text-slate-900 dark:text-white">₹98,45,000</p>
+                  <p id="rowGrandTotalL" class="text-xs font-semibold text-slate-500">₹98.45 L</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Hidden textarea for safe clipboard fallback -->
+  <textarea id="clipboardHelper" class="sr-only" aria-hidden="true"></textarea>
+
+  <script>
+    // Format number in Indian Rupee format (e.g. ₹92,50,000)
+    function formatINR(num) {
+      const sign = num < 0 ? '-' : '';
+      const absVal = Math.round(Math.abs(num));
+      return sign + '₹' + absVal.toLocaleString('en-IN');
+    }
+
+    // Format number in Lakhs (e.g. ₹92.50 L)
+    function formatLakhs(num) {
+      const lakhs = num / 100000;
+      return '₹' + lakhs.toFixed(2) + ' L';
+    }
+
+    // DOM References
+    const elements = {
+      ownerValSlider: document.getElementById('ownerValSlider'),
+      ownerValInput: document.getElementById('ownerValInput'),
+      regValSlider: document.getElementById('regValSlider'),
+      regValInput: document.getElementById('regValInput'),
+      ltvSlider: document.getElementById('ltvSlider'),
+      ltvInput: document.getElementById('ltvInput'),
+      targetLoanSlider: document.getElementById('targetLoanSlider'),
+      targetLoanInput: document.getElementById('targetLoanInput'),
+      taxRateSlider: document.getElementById('taxRateSlider'),
+      taxRateInput: document.getElementById('taxRateInput'),
+      interestRateInput: document.getElementById('interestRateInput'),
+      tenureYearsInput: document.getElementById('tenureYearsInput'),
+    };
+
+    // Sync slider and number input pairs
+    function bindPair(slider, input) {
+      slider.addEventListener('input', () => {
+        input.value = slider.value;
+        calculateDeal();
+      });
+      input.addEventListener('input', () => {
+        const val = parseFloat(input.value);
+        if (!isNaN(val)) {
+          slider.value = val;
+          calculateDeal();
+        }
+      });
+    }
+
+    bindPair(elements.ownerValSlider, elements.ownerValInput);
+    bindPair(elements.regValSlider, elements.regValInput);
+    bindPair(elements.ltvSlider, elements.ltvInput);
+    bindPair(elements.targetLoanSlider, elements.targetLoanInput);
+    bindPair(elements.taxRateSlider, elements.taxRateInput);
+
+    elements.interestRateInput.addEventListener('input', calculateDeal);
+    elements.tenureYearsInput.addEventListener('input', calculateDeal);
+
+    // Apply Presets
+    function applyPreset(type) {
+      if (type === 'optimal') {
+        setValues(9250000, 8500000, 80, 6800000, 7);
+      } else if (type === 'full') {
+        setValues(9250000, 9250000, 80, 6800000, 7);
+      } else if (type === 'ltv90') {
+        setValues(9250000, 7600000, 90, 6800000, 7);
+      }
+    }
+
+    function setValues(ownerVal, regVal, ltv, targetLoan, taxRate) {
+      elements.ownerValSlider.value = elements.ownerValInput.value = ownerVal;
+      elements.regValSlider.value = elements.regValInput.value = regVal;
+      elements.ltvSlider.value = elements.ltvInput.value = ltv;
+      elements.targetLoanSlider.value = elements.targetLoanInput.value = targetLoan;
+      elements.taxRateSlider.value = elements.taxRateInput.value = taxRate;
+      calculateDeal();
+    }
+
+    // Auto-set registration value to exact threshold needed for target loan
+    function applyOptimalRegValue() {
+      const targetLoan = parseFloat(elements.targetLoanInput.value) || 0;
+      const ltv = parseFloat(elements.ltvInput.value) || 80;
+      const optimalReg = Math.ceil(targetLoan / (ltv / 100) / 50000) * 50000;
+      const clamped = Math.min(12000000, Math.max(6000000, optimalReg));
+      elements.regValSlider.value = elements.regValInput.value = clamped;
+      calculateDeal();
+    }
+
+    // Core calculation & UI update
+    let latestSummaryText = '';
+
+    function calculateDeal() {
+      const ownerVal = parseFloat(elements.ownerValInput.value) || 0;
+      const regVal = parseFloat(elements.regValInput.value) || 0;
+      const ltv = parseFloat(elements.ltvInput.value) || 0;
+      const targetLoan = parseFloat(elements.targetLoanInput.value) || 0;
+      const taxRate = parseFloat(elements.taxRateInput.value) || 0;
+      const interestRate = parseFloat(elements.interestRateInput.value) || 8.5;
+      const tenureYears = parseFloat(elements.tenureYearsInput.value) || 25;
+
+      // 1. Core Math
+      const regTaxAmount = regVal * (taxRate / 100);
+      const maxLtvLoanCap = regVal * (ltv / 100);
+      const effectiveLoan = Math.min(targetLoan, maxLtvLoanCap);
+      const totalCost = ownerVal + regTaxAmount;
+      const upfrontCash = totalCost - effectiveLoan;
+
+      // 2. Breakdown of Upfront Cash
+      const regDownPayment = Math.max(0, regVal - effectiveLoan);
+      const gapAmount = ownerVal - regVal;
+
+      // 3. Monthly EMI calculation
+      const monthlyRate = interestRate / 100 / 12;
+      const totalMonths = tenureYears * 12;
+      let monthlyEmi = 0;
+      if (monthlyRate > 0 && totalMonths > 0) {
+        const factor = Math.pow(1 + monthlyRate, totalMonths);
+        monthlyEmi = (effectiveLoan * monthlyRate * factor) / (factor - 1);
+      } else if (totalMonths > 0) {
+        monthlyEmi = effectiveLoan / totalMonths;
+      }
+
+      // Update Input Badges
+      document.getElementById('ownerValLakhs').textContent = formatLakhs(ownerVal);
+      document.getElementById('regValLakhs').textContent = formatLakhs(regVal);
+      document.getElementById('maxLtvCapLabel').textContent = 'LTV Cap: ' + formatLakhs(maxLtvLoanCap);
+      document.getElementById('targetLoanLakhs').textContent = formatLakhs(targetLoan);
+      document.getElementById('taxAmountPreview').textContent = formatINR(regTaxAmount);
+
+      // Update EMI Section
+      document.getElementById('monthlyEmiDisplay').textContent = formatINR(monthlyEmi);
+      const emiBadge = document.getElementById('emiStatusBadge');
+      if (monthlyEmi <= 55000) {
+        emiBadge.textContent = 'Within ₹55k Budget';
+        emiBadge.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60';
+      } else {
+        emiBadge.textContent = 'Exceeds ₹55k Budget';
+        emiBadge.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-50 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300 border border-rose-200 dark:border-rose-800/60';
+      }
+
+      // Update Primary KPI Cards
+      document.getElementById('totalCostDisplay').textContent = formatINR(totalCost);
+      document.getElementById('totalCostSub').textContent = `${formatLakhs(totalCost)} (incl. ${taxRate}% tax)`;
+
+      const loanSharePct = totalCost > 0 ? ((effectiveLoan / totalCost) * 100).toFixed(1) : '0.0';
+      document.getElementById('sanctionedLoanDisplay').textContent = formatINR(effectiveLoan);
+      document.getElementById('sanctionedLoanSub').textContent = `${formatLakhs(effectiveLoan)} (${loanSharePct}% of total)`;
+
+      document.getElementById('upfrontCashDisplay').textContent = formatINR(upfrontCash);
+      document.getElementById('upfrontCashSub').textContent = `${formatLakhs(upfrontCash)} out-of-pocket`;
+
+      // Update Smart Insight Banner
+      const insightBanner = document.getElementById('insightBanner');
+      const insightIcon = document.getElementById('insightIcon');
+      const insightTitle = document.getElementById('insightTitle');
+      const insightBody = document.getElementById('insightBody');
+      const optimalRegNeeded = ltv > 0 ? targetLoan / (ltv / 100) : 0;
+
+      if (regVal > ownerVal) {
+        insightBanner.className = 'rounded-2xl border p-4 sm:p-5 flex items-start gap-3.5 transition-colors bg-amber-50/80 border-amber-200 text-amber-950 dark:bg-amber-950/40 dark:border-amber-800/70 dark:text-amber-100';
+        insightIcon.className = 'w-8 h-8 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 font-bold text-sm mt-0.5';
+        insightIcon.textContent = '!';
+        insightTitle.textContent = 'Registration Value Exceeds Owner Deal Value';
+        insightBody.textContent = `Your registration value (${formatLakhs(regVal)}) is higher than the owner payout (${formatLakhs(ownerVal)}). You are paying unnecessary extra stamp duty.`;
+      } else if (targetLoan > maxLtvLoanCap) {
+        const shortfall = targetLoan - maxLtvLoanCap;
+        insightBanner.className = 'rounded-2xl border p-4 sm:p-5 flex items-start gap-3.5 transition-colors bg-amber-50/80 border-amber-200 text-amber-950 dark:bg-amber-950/40 dark:border-amber-800/70 dark:text-amber-100';
+        insightIcon.className = 'w-8 h-8 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 font-bold text-sm mt-0.5';
+        insightIcon.textContent = '!';
+        insightTitle.textContent = `Loan Capped by ${ltv}% LTV Limit (Shortfall: ${formatLakhs(shortfall)})`;
+        insightBody.textContent = `At ${ltv}% LTV on ${formatLakhs(regVal)}, the bank caps your loan at ${formatLakhs(maxLtvLoanCap)}. Raise Registration Value to ${formatLakhs(optimalRegNeeded)} to unlock your full ${formatLakhs(targetLoan)} loan.`;
+      } else if (regVal > optimalRegNeeded + 50000) {
+        const extraTaxPaid = (regVal - optimalRegNeeded) * (taxRate / 100);
+        insightBanner.className = 'rounded-2xl border p-4 sm:p-5 flex items-start gap-3.5 transition-colors bg-sky-50/80 border-sky-200 text-sky-950 dark:bg-sky-950/40 dark:border-sky-800/70 dark:text-sky-100';
+        insightIcon.className = 'w-8 h-8 rounded-xl bg-sky-600 text-white flex items-center justify-center shrink-0 font-bold text-sm mt-0.5';
+        insightIcon.textContent = '₹';
+        insightTitle.textContent = `Tax Optimization Opportunity: Save ${formatINR(extraTaxPaid)}`;
+        insightBody.textContent = `Your ${formatLakhs(targetLoan)} loan only needs a ${formatLakhs(optimalRegNeeded)} registration value at ${ltv}% LTV. Lowering registration value saves ${formatINR(extraTaxPaid)} in registration tax without reducing your loan.`;
+      } else {
+        insightBanner.className = 'rounded-2xl border p-4 sm:p-5 flex items-start gap-3.5 transition-colors bg-emerald-50/80 border-emerald-200 text-emerald-950 dark:bg-emerald-950/40 dark:border-emerald-800/70 dark:text-emerald-100';
+        insightIcon.className = 'w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 font-bold text-sm mt-0.5';
+        insightIcon.textContent = '✓';
+        insightTitle.textContent = 'Sweet-Spot Deal Structure';
+        insightBody.textContent = `Registration value (${formatLakhs(regVal)}) unlocks your full ${formatLakhs(effectiveLoan)} loan at ${ltv}% LTV while minimizing the ${taxRate}% registration tax.`;
+      }
+
+      // Update Visual Stacked Progress Bar
+      const safeTotal = Math.max(totalCost, 1);
+      const positiveGap = Math.max(0, gapAmount);
+      const pctLoan = (effectiveLoan / safeTotal) * 100;
+      const pctDown = (regDownPayment / safeTotal) * 100;
+      const pctGap = (positiveGap / safeTotal) * 100;
+      const pctTax = (regTaxAmount / safeTotal) * 100;
+
+      document.getElementById('barLoan').style.width = `${pctLoan}%`;
+      document.getElementById('barDownPayment').style.width = `${pctDown}%`;
+      document.getElementById('barGap').style.width = `${pctGap}%`;
+      document.getElementById('barTax').style.width = `${pctTax}%`;
+
+      document.getElementById('pctLoan').textContent = `${pctLoan.toFixed(1)}%`;
+      document.getElementById('pctDown').textContent = `${pctDown.toFixed(1)}%`;
+      document.getElementById('pctGap').textContent = `${pctGap.toFixed(1)}%`;
+      document.getElementById('pctTax').textContent = `${pctTax.toFixed(1)}%`;
+
+      // Update Itemized Schedule Table
+      document.getElementById('rowDownPayment').textContent = formatINR(regDownPayment);
+      document.getElementById('rowDownPaymentL').textContent = formatLakhs(regDownPayment);
+
+      document.getElementById('rowGapAmount').textContent = formatINR(gapAmount);
+      document.getElementById('rowGapAmountL').textContent = formatLakhs(gapAmount);
+
+      document.getElementById('rowTaxDesc').textContent = `${taxRate}% of ${formatLakhs(regVal)} Registration Value`;
+      document.getElementById('rowTaxAmount').textContent = formatINR(regTaxAmount);
+      document.getElementById('rowTaxAmountL').textContent = formatLakhs(regTaxAmount);
+
+      document.getElementById('rowTotalUpfront').textContent = formatINR(upfrontCash);
+      document.getElementById('rowTotalUpfrontL').textContent = formatLakhs(upfrontCash);
+
+      document.getElementById('rowLoanCapNote').textContent =
+        effectiveLoan < targetLoan
+          ? `Capped at ${ltv}% of ${formatLakhs(regVal)}`
+          : `Full target loan sanctioned (${ltv}% LTV)`;
+      document.getElementById('rowSanctionedLoan').textContent = formatINR(effectiveLoan);
+      document.getElementById('rowSanctionedLoanL').textContent = formatLakhs(effectiveLoan);
+
+      document.getElementById('rowGrandTotal').textContent = formatINR(totalCost);
+      document.getElementById('rowGrandTotalL').textContent = formatLakhs(totalCost);
+
+      // Prepare text for clipboard export
+      latestSummaryText = [
+        `Flat Purchase Deal Summary`,
+        `--------------------------`,
+        `Owner Deal Value: ${formatINR(ownerVal)} (${formatLakhs(ownerVal)})`,
+        `Registration Value: ${formatINR(regVal)} (${formatLakhs(regVal)})`,
+        `Registration Tax (${taxRate}%): ${formatINR(regTaxAmount)}`,
+        `Total Cost of Flat: ${formatINR(totalCost)} (${formatLakhs(totalCost)})`,
+        `Sanctioned Loan (${ltv}% LTV): ${formatINR(effectiveLoan)} (Est. EMI: ${formatINR(monthlyEmi)}/mo)`,
+        `Amount to Pay Excl. Loan: ${formatINR(upfrontCash)} (${formatLakhs(upfrontCash)})`,
+        `  - Reg. Down Payment: ${formatINR(regDownPayment)}`,
+        `  - Non-Reg. Gap: ${formatINR(gapAmount)}`,
+        `  - Registration Tax: ${formatINR(regTaxAmount)}`,
+      ].join('\n');
+    }
+
+    // Copy summary using document.execCommand('copy') for iframe compatibility
+    function copySummary() {
+      const helper = document.getElementById('clipboardHelper');
+      helper.value = latestSummaryText;
+      helper.select();
+      try {
+        document.execCommand('copy');
+        const btn = document.getElementById('copyBtn');
+        const originalText = btn.textContent;
+        btn.textContent = 'Copied!';
+        setTimeout(() => {
+          btn.textContent = originalText;
+        }, 2000);
+      } catch (err) {
+        console.error('Copy failed', err);
+      }
+    }
+
+    // Initial calculation on load
+    window.addEventListener('DOMContentLoaded', calculateDeal);
+  </script>
+</body>
+</html>
